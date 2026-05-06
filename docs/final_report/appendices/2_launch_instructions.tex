@@ -1,10 +1,298 @@
 \chapter{Инструкция по локальному развертыванию приложения}
 \label{app:local-app-deployment}
 
-Исходный код разработанной системы размещен в публичном репозитории на платформе GitHub по ссылке: \url{https://github.com/ivanz851/tech_events_hub_platform}.
+В данном приложении описана инструкция по развертыванию всех компонентов системы на локальной машине Ubuntu.
 
-Для локального развертывания системы необходимо выполнить следующие шаги:
+\textbf{Подход:} образы для сервисов Bot, Scrapper и фронтенда веб-приложения собираются из исходного кода командами \verb|docker build|, после чего все сервисы запускаются командой \verb|docker compose up|.
 
-1. Клонировать репозиторий командой \texttt{git clone}.
+\textbf{Требования:} Ubuntu 22.04 LTS или новее, не менее\\
+2 CPU / 8 GB RAM / 50 GB свободного места на диске.
 
-TODO
+\section{Установка зависимостей}
+
+\subsection{Установка Git}
+
+\begin{itemize}[label=, leftmargin=*]
+\item
+\begin{lstlisting}[language=bash]
+sudo apt update
+sudo apt install -y git
+\end{lstlisting}
+\end{itemize}
+
+
+\subsection{Установка Docker Engine и Docker Compose}
+
+\begin{enumerate}[leftmargin=*]
+\item Установить зависимости
+
+\begin{lstlisting}[language=bash]
+sudo apt install -y ca-certificates curl gnupg
+\end{lstlisting}
+
+\item Добавить официальный GPG-ключ Docker. 
+Docker не входит в официальные репозитории Ubuntu, поэтому его нужно ставить из собственного репозитория Docker Inc. 
+Прежде чем добавить сторонний репозиторий, Ubuntu требует доказательства, что пакеты оттуда подлинные — для этого используется GPG-ключ.
+
+\begin{lstlisting}[language=bash]
+sudo install -m 0755 -d /etc/apt/keyrings
+
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
+sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+\end{lstlisting}
+
+\item Добавить репозиторий Docker. 
+
+\verb|signed-by=/etc/apt/keyrings/docker.gpg| - ссылка на GPG-ключ из предыдущего шага. 
+\verb|apt| проверяет подпись каждого пакета этим ключом.
+\begin{lstlisting}[language=bash]
+echo \
+"deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://download.docker.com/linux/ubuntu \
+$(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+\end{lstlisting}
+
+\item Установить Docker Engine и Docker Compose
+\begin{lstlisting}[language=bash]
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin \
+docker-compose-plugin
+\end{lstlisting}
+
+\item Добавить пользователя в группу \verb|docker|, чтобы выполнять команды Docker без привилегий суперпользователя для упрощения дальнейшей работы.
+\begin{lstlisting}[language=bash]
+sudo usermod -aG docker $USER
+newgrp docker
+\end{lstlisting}
+
+\item Проверить установку
+\begin{lstlisting}[language=bash]
+docker --version
+docker compose version
+\end{lstlisting}
+
+\end{enumerate}
+
+\section{Клонирование репозитория}
+
+\begin{itemize}[label=, leftmargin=*]
+\item
+\begin{lstlisting}[language=bash]
+git clone https://github.com/ivanz851/tech_events_hub_platform.git
+cd tech_events_hub_platform/app
+\end{lstlisting}
+\end{itemize}
+
+Все дальнейшие команды нужно выполнять из директории \verb|app/|.
+
+\newpage
+\section{Конфигурация}
+
+\subsection{Заполнить значения переменных окружения}
+
+\begin{enumerate}[leftmargin=*]
+\item Создать файл \texttt{.env} с такими же полями и значениями по умолчанию, как в шаблоне \texttt{.env.example}.
+
+\begin{lstlisting}[language=bash]
+cp .env.example .env
+\end{lstlisting}
+
+\item \textit{[Заполнить значения переменных, необходимых для работы функциональности парсинга Telegram-каналов]}
+В файле \texttt{.env} заполнить данные учетной записи Telegram.
+
+\begin{itemize}
+    \item  Авторизоваться на сайте \verb|https://my.telegram.org/|.
+
+    \item Скопировать в поле \verb|BOT_API_ID| значение из поля \verb|App api_id| с сайта, 
+в поле \verb|BOT_API_HASH| - значение из поля \verb|App api_hash| с сайта.
+
+    \item Создать нового Telegram-бота с помощью бота \verb|@BotFather|. 
+Получить у \verb|@BotFather| значение токена созданного бота и ввести его в поле \verb|BOT_TOKEN|.
+
+\end{itemize}
+
+\item \textit{[Заполнить значения переменных, необходимых для работы функциональности AI-суммаризации текста]}
+В файле \texttt{.env} заполнить данные Yandex API.
+
+\begin{itemize}
+    \item  Авторизоваться на сайте \verb|https://aistudio.yandex.ru/|.
+    В разделе "<Популярные модели"> нажать на кнопку "<Показать все">.
+
+    \item Выбрать модель из раздела "<На базовом инстансе"> 
+    (рекомендуется модель \verb|YandexGPT 5 Pro|).
+
+    \item Перейти на страницу выбранной модели, в разделе "<Инстансы"> 
+    найти инстанс с названием модели и в нем открыть вкладку "<Код для использования YandexGPT 5 Pro">.
+
+    \item Скопировать в поле \verb|SCRAPPER_YANDEX_FOLDER_ID| значение поля\\
+    \verb|YANDEX_CLOUD_FOLDER| из вкладки,
+    в поле \verb|SCRAPPER_YANDEX_MODEL| - значение поля \verb|YANDEX_CLOUD_MODEL| из вкладки.
+
+    \item Открыть вкладку "<Создать API-ключ"> и создать API-ключ для работы в AI Studio.
+    Ввести значение ключа в поле\\
+    \verb|SCRAPPER_YANDEX_API_KEY|.
+
+\end{itemize}
+
+\end{enumerate}
+
+\section{Сборка образов}
+
+Запустить демон Docker командой: 
+
+\begin{lstlisting}[language=bash]
+sudo systemctl start docker
+\end{lstlisting}
+
+Все три образа (сервисов Bot, Scrapper и фронтенда Web-приложения) собираются из исходного кода локально. 
+Выполнить в директории \verb|app/| команды:
+
+\begin{lstlisting}[language=bash]
+docker build -f bot.Dockerfile -t techevents-bot:latest .
+docker build -f scrapper.Dockerfile -t techevents-scrapper:latest .
+docker build \
+  --build-arg NEXT_PUBLIC_API_URL=http://localhost:8080 \
+  -f frontend.Dockerfile \
+  -t techevents-frontend:latest \
+  ./frontend
+\end{lstlisting}
+
+Убедиться, что образы созданы:
+
+\begin{lstlisting}[language=bash]
+docker images | grep techevents
+\end{lstlisting}
+
+Ожидаемый вывод:
+\begin{lstlisting}[language=bash]
+techevents-bot:latest        ...
+techevents-scrapper:latest   ...
+techevents-frontend:latest   ...
+\end{lstlisting}
+
+
+\section{Первоначальная авторизация Telegram (Telethon)}
+
+Библиотека Telethon при первом запуске требует интерактивной авторизации --- ввода номера телефона и кода из Telegram. 
+Это нужно сделать один раз до запуска сервисов.
+
+Запустить бота локально в интерактивном режиме:
+
+\begin{lstlisting}[language=bash]
+export $(grep -v '^#' .env | xargs)
+touch bot_session.session
+docker run --rm -it \
+  -e BOT_API_ID=${BOT_API_ID} \
+  -e BOT_API_HASH=${BOT_API_HASH} \
+  -e BOT_TOKEN=${BOT_TOKEN} \
+  -v "$(pwd)/bot_session.session:/app/bot_session.session" \
+  techevents-bot:latest
+\end{lstlisting}
+
+Пройти авторизацию, которую запросит Telethon. 
+Остановить процесс после успешной авторизации: \verb|Ctrl+C|.
+
+Убедиться, что в директории \verb|app/| находится файл \verb|bot_session.session|. 
+Он будет смонтирован в контейнер при запуске.
+
+\section{Запуск всех сервисов}
+
+Для запуска всех сервисов выполнить команду:
+
+\begin{lstlisting}[language=bash]
+docker compose up -d
+\end{lstlisting}
+
+Docker Compose поочередно запустит:
+PostgreSQL \textrightarrow{} Миграции Liquibase \textrightarrow{} Kafka \textrightarrow{} Redis \textrightarrow{} Mailpit \textrightarrow{} Prometheus \textrightarrow{} Grafana \textrightarrow{} Scrapper \textrightarrow{} Bot \textrightarrow{} Frontend
+
+Дождаться, пока все контейнеры перейдут в статус \verb|Up|:
+
+\begin{lstlisting}[language=bash]
+docker ps
+\end{lstlisting}
+
+Проверить работоспособность сервисов:
+
+\begin{itemize}[leftmargin=*]
+\item Bot API
+\begin{lstlisting}[language=bash]
+curl http://localhost:7777/api/v1/ping/ping
+\end{lstlisting}
+Ожидаемый ответ: \verb|{"message":"pong"}|
+
+\item Scrapper API
+\begin{lstlisting}[language=bash]
+curl http://localhost:8080/health
+\end{lstlisting}
+Ожидаемый ответ: \verb|{"status":"ok"}|
+
+\item PostgreSQL
+\begin{lstlisting}[language=bash]
+docker exec postgresql pg_isready -U postgres -d scrapper
+\end{lstlisting}
+
+\item Redis
+\begin{lstlisting}[language=bash]
+docker exec redis redis-cli ping
+\end{lstlisting}
+Ожидаемый ответ: PONG
+
+\end{itemize}
+
+\section{Сводная таблица сервисов} 
+
+TODO - исправить и пронумеровать таблицу
+
+\begin{table}[h!]
+\centering
+\begin{tabular}{|l|l|p{7cm}|}
+\hline
+\textbf{Сервис} & \textbf{Адрес} & \textbf{Описание} \\ \hline
+Web-интерфейс & http://localhost:3000 & Фронтенд приложения \\ \hline
+Scrapper API & http://localhost:8080 & Core API (документация: \verb|/docs|) \\ \hline
+Bot API & http://localhost:7777/api/v1 & Telegram-бот API \\ \hline
+Grafana & http://localhost:3001 & Дашборды метрик (admin / admin) \\ \hline
+Prometheus & http://localhost:9090 & Метрики \\ \hline
+Mailpit & http://localhost:8025 & Перехват e-mail \\ \hline
+PostgreSQL & localhost:5432 & БД (postgres / postgres / scrapper) \\ \hline
+\end{tabular}
+\end{table}
+
+\newpage
+
+\section{Полезные команды}
+
+\begin{itemize}[label=, leftmargin=*]
+
+\item Логи конкретного сервиса в реальном времени
+\begin{lstlisting}[language=bash]
+docker compose logs -f bot
+docker compose logs -f scrapper
+\end{lstlisting}
+
+\item Логи всех сервисов
+\begin{lstlisting}[language=bash]
+docker compose logs -f
+\end{lstlisting}
+
+\item Перезапустить сервис
+\begin{lstlisting}[language=bash]
+docker compose restart bot
+docker compose restart scrapper
+\end{lstlisting}
+
+\item Остановить все сервисы (с сохранением данных в volumes)
+\begin{lstlisting}[language=bash]
+docker compose down
+\end{lstlisting}
+
+\item Остановить все сервисы (с удалением всех данных)
+\begin{lstlisting}[language=bash]
+docker compose down -v
+\end{lstlisting}
+
+\end{itemize}
