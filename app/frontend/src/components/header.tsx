@@ -43,7 +43,7 @@ export async function Header() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                    <Link href="/api/auth/logout">Выйти</Link>
+                    <a href="/api/auth/logout">Выйти</a>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
