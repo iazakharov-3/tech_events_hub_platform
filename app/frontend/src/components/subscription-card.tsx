@@ -25,10 +25,10 @@ export function SubscriptionCard({ link, onDeleted }: SubscriptionCardProps) {
   const [deleting, setDeleting] = React.useState(false);
 
   async function handleDelete() {
-    if (!confirm(`Удалить отслеживание: ${link.link}?`)) return;
+    if (!confirm(`Удалить отслеживание: ${link.url}?`)) return;
     setDeleting(true);
-    onDeleted(link.link);
-    const result = await deleteLinkAction(link.link);
+    onDeleted(link.url);
+    const result = await deleteLinkAction(link.url);
     if (!result.success) {
       toast({
         variant: "destructive",
@@ -51,9 +51,9 @@ export function SubscriptionCard({ link, onDeleted }: SubscriptionCardProps) {
 
   const hostname = (() => {
     try {
-      return new URL(link.link).hostname;
+      return new URL(link.url).hostname;
     } catch {
-      return link.link;
+      return link.url;
     }
   })();
 
@@ -61,14 +61,14 @@ export function SubscriptionCard({ link, onDeleted }: SubscriptionCardProps) {
     <Card className="relative flex flex-col">
       <CardHeader className="pb-2 pr-12">
         <a
-          href={link.link}
+          href={link.url}
           target="_blank"
           rel="noopener noreferrer"
           className="text-sm font-medium text-primary hover:underline break-all"
         >
           {hostname}
         </a>
-        <p className="text-xs text-muted-foreground break-all">{link.link}</p>
+        <p className="text-xs text-muted-foreground break-all">{link.url}</p>
       </CardHeader>
 
       <Button

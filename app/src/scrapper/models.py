@@ -1,12 +1,9 @@
-from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal
+from datetime import date
+from typing import Literal
+from uuid import UUID
 
 from pydantic import BaseModel
-
-if TYPE_CHECKING:
-    from datetime import date
-    from uuid import UUID
 
 __all__ = (
     "LinkRecord",

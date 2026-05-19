@@ -92,16 +92,23 @@ services:
   scrapper:
     container_name: scrapper
     image: techevents-scrapper:latest
+    volumes:
+      - ./scrapper_session.session:/app/scrapper_session.session
     ports:
       - "8080:8080"
       - "9001:9001"
     environment:
       BOT_API_ID: ${BOT_API_ID}
       BOT_API_HASH: ${BOT_API_HASH}
+      BOT_TOKEN: ${BOT_TOKEN}
       SCRAPPER_BOT_BASE_URL: http://bot:7777/api/v1
       SCRAPPER_DB_URL: postgresql+psycopg://postgres:postgres@postgresql:5432/scrapper
       SCRAPPER_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       SCRAPPER_METRICS_PORT: 9001
+      SCRAPPER_YANDEX_CLIENT_ID: ${SCRAPPER_YANDEX_CLIENT_ID}
+      SCRAPPER_YANDEX_CLIENT_SECRET: ${SCRAPPER_YANDEX_CLIENT_SECRET}
+      SCRAPPER_YANDEX_REDIRECT_URI: ${SCRAPPER_YANDEX_REDIRECT_URI}
+      SCRAPPER_REDIS_URL: redis://redis:6379/1
     depends_on:
       liquibase-migrations:
         condition: service_completed_successfully
@@ -141,6 +148,8 @@ services:
     image: techevents-frontend:latest
     ports:
       - "3000:3000"
+    environment:
+      SCRAPPER_PUBLIC_URL: http://localhost:8080
     networks:
       - backend
     depends_on:

@@ -15,7 +15,7 @@ export function DashboardContent({ initialLinks }: DashboardContentProps) {
   const [links, setLinks] = React.useState<LinkResponse[]>(initialLinks);
 
   function handleDeleted(url: string) {
-    setLinks((prev) => prev.filter((l) => l.link !== url));
+    setLinks((prev) => prev.filter((l) => l.url !== url));
   }
 
   const addTrigger = (
@@ -41,7 +41,7 @@ export function DashboardContent({ initialLinks }: DashboardContentProps) {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {links.map((link) => (
-          <SubscriptionCard key={link.link} link={link} onDeleted={handleDeleted} />
+          <SubscriptionCard key={link.url} link={link} onDeleted={handleDeleted} />
         ))}
       </div>
     </div>

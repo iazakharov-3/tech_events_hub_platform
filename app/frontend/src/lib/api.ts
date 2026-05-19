@@ -32,7 +32,7 @@ export interface SubscriptionFilters {
 }
 
 export interface LinkResponse {
-  link: string;
+  url: string;
   filters: SubscriptionFilters | null;
 }
 
@@ -103,7 +103,8 @@ export async function getLinks(): Promise<LinkResponse[]> {
   if (!res.ok) {
     throw new Error(`Failed to fetch links: ${res.status}`);
   }
-  return res.json() as Promise<LinkResponse[]>;
+  const data = (await res.json()) as { links: LinkResponse[]; size: number };
+  return data.links;
 }
 
 export async function deleteLink(link: string): Promise<void> {
