@@ -117,7 +117,7 @@ venv
 *.session-journal
 
 # Development process drafts
-*.md
+# TODO: uncomment *.md
 
 
 # Debug scripts

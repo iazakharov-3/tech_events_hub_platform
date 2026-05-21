@@ -13,7 +13,9 @@ export function middleware(request: NextRequest) {
 
   const token = request.cookies.get("jwt");
   if (!token) {
-    return NextResponse.redirect(new URL("/", request.url));
+    const url = request.nextUrl.clone();
+    url.pathname = "/";
+    return NextResponse.redirect(url);
   }
 
   return NextResponse.next();

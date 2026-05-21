@@ -48,6 +48,7 @@ class YandexOAuthClient:
             f"?response_type=code"
             f"&client_id={self._client_id}"
             f"&redirect_uri={self._redirect_uri}"
+            f"&force_confirm=yes"
         )
 
     async def exchange_code(self, code: str) -> YandexUserInfo:

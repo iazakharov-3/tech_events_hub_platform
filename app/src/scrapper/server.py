@@ -178,7 +178,15 @@ async def default_lifespan(application: FastAPI) -> AsyncIterator[None]:  # noqa
         "Starting Telegram user session for scrapper. "
         "If prompted, enter your phone number and the code from Telegram.",
     )
-    await tg_client.start()
+    try:
+        await tg_client.start()
+        logger.info("Telegram client connected")
+    except (ConnectionError, OSError) as exc:
+        logger.warning(
+            "Telegram connection failed — Telegram scraping and channel validation disabled. "
+            "Reason: %s",
+            exc,
+        )
 
     tg_scrapper = TelegramChannelScrapper(tg_client)
     web_strategy = WebScrapperStrategy(

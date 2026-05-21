@@ -1,6 +1,5 @@
 from __future__ import annotations
 import json
-from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
 from src.clients.scrapper import LinkResponse
@@ -25,7 +24,15 @@ class ListCache:
         return [LinkResponse(**item) for item in data]
 
     async def set(self, chat_id: int, links: list[LinkResponse]) -> None:
-        serialized = json.dumps([asdict(link) for link in links])
+        data = [
+            {
+                "id": link.id,
+                "url": link.url,
+                "filters": link.filters.model_dump(mode="json") if link.filters else None,
+            }
+            for link in links
+        ]
+        serialized = json.dumps(data)
         await self._redis.setex(f"list:{chat_id}", _TTL_SECONDS, serialized)
 
     async def invalidate(self, chat_id: int) -> None:
