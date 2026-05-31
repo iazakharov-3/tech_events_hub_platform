@@ -72,6 +72,8 @@ class InMemoryLinkRepository(AbstractLinkRepository):
             self._yandex_to_user[yandex_id] = user_id
             self._user_to_yandex[user_id] = yandex_id
             self._user_emails[user_id] = email
+        elif email is not None:
+            self._user_emails[self._yandex_to_user[yandex_id]] = email
         return self._yandex_to_user[yandex_id]
 
     async def link_telegram_to_user(self, user_id: UUID, chat_id: int) -> None:

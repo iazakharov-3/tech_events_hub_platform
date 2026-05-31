@@ -129,3 +129,4 @@ debug_full.py
 !.github/
 *.txt
 *.tex
+*.md
