@@ -101,6 +101,13 @@ class SqlLinkRepository(AbstractLinkRepository):
             async with conn.cursor() as cur:
                 existing = await self._get_user_id_by_identity(cur, _YANDEX, yandex_id)
                 if existing is not None:
+                    if email is not None:
+                        await cur.execute(
+                            "UPDATE users SET email = %s "
+                            "WHERE id = %s AND email IS DISTINCT FROM %s",
+                            (email, str(existing), email),
+                        )
+                        await conn.commit()
                     return existing
             return await self._create_user_with_identity(conn, _YANDEX, yandex_id, email)
 

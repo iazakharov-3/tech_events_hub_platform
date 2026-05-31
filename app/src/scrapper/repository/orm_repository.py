@@ -102,6 +102,11 @@ class OrmLinkRepository(AbstractLinkRepository):
         async with self._session_factory() as session:
             existing = await self._get_user_id_by_identity(session, _YANDEX, yandex_id)
             if existing is not None:
+                if email is not None:
+                    user = await session.get(User, existing)
+                    if user is not None and user.email != email:
+                        user.email = email
+                        await session.commit()
                 return existing
             return await self._create_user_with_identity(session, _YANDEX, yandex_id, email)
 
